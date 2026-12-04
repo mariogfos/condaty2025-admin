@@ -3,7 +3,7 @@ import { Avatar } from "@/mk/components/ui/Avatar/Avatar";
 import DetailModal from "@/mk/components/ui/DetailModal/DetailModal";
 import LoadingScreen from "@/mk/components/ui/LoadingScreen/LoadingScreen";
 import useAxios from "@/mk/hooks/useAxios";
-import { formatToDayFdMYH } from "@/mk/utils/date";
+import { formatAccessDateTime } from "@/mk/utils/date";
 import { Image } from "@/mk/components/ui/Image/Image";
 import styles from "./ModalAccessExpand.module.css";
 import {
@@ -47,12 +47,6 @@ const toneClassMap: Record<Tone, string> = {
   warning: styles.toneWarning,
   info: styles.toneInfo,
   accent: styles.toneAccent,
-};
-
-const formatDetailDate = (dateStr: string | null = "") => {
-  const formatted = formatToDayFdMYH(dateStr, true, true, false) || "";
-  if (!formatted) return "-/-";
-  return formatted.replace(/ del (\d{4}) - /, ", $1 - ");
 };
 
 const Badge = ({
@@ -240,7 +234,7 @@ const ModalAccessExpand = ({ id, open, onClose, type }: PropsType) => {
     accessDetail?.begin_at
       ? {
           label: "Solicitud",
-          date: formatDetailDate(accessDetail.begin_at),
+          date: formatAccessDateTime(accessDetail.begin_at, "long"),
           meta: "Acceso registrado",
         }
       : null,
@@ -250,21 +244,21 @@ const ModalAccessExpand = ({ id, open, onClose, type }: PropsType) => {
             accessDetail?.confirm === "N" || accessDetail?.rejected_guard_id != null
               ? "Rechazo"
               : "Validacion",
-          date: formatDetailDate(accessDetail.confirm_at),
+          date: formatAccessDateTime(accessDetail.confirm_at, "long"),
           meta: accessDetail?.obs_confirm || "",
         }
       : null,
     accessDetail?.in_at
       ? {
           label: "Ingreso",
-          date: formatDetailDate(accessDetail.in_at),
+          date: formatAccessDateTime(accessDetail.in_at, "long"),
           meta: accessDetail?.obs_in || "",
         }
       : null,
     accessDetail?.out_at
       ? {
           label: "Salida",
-          date: formatDetailDate(accessDetail.out_at),
+          date: formatAccessDateTime(accessDetail.out_at, "long"),
           meta: accessDetail?.obs_out || "",
         }
       : null,
@@ -307,7 +301,7 @@ const ModalAccessExpand = ({ id, open, onClose, type }: PropsType) => {
                 {getAccessHeadline(accessDetail)}
               </p>
               <p className={styles.summaryDate}>
-                {unitLabel} · {formatDetailDate(startedAt)}
+                {unitLabel} · {formatAccessDateTime(startedAt, "long")}
               </p>
             </div>
           </section>
@@ -472,7 +466,7 @@ const ModalAccessExpand = ({ id, open, onClose, type }: PropsType) => {
                         {[
                           action?.guardName || "",
                           action?.deviceName || "",
-                          formatDetailDate(action?.date_at),
+                          formatAccessDateTime(action?.date_at, "long"),
                         ]
                           .filter(Boolean)
                           .join(" · ")}

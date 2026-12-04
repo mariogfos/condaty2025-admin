@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import DetailModal from "@/mk/components/ui/DetailModal/DetailModal";
 import styles from "./RenderView.module.css";
-import { formatToDayFdMYH } from "@/mk/utils/date";
+import { formatAccessDateTime } from "@/mk/utils/date";
 import { Avatar } from "@/mk/components/ui/Avatar/Avatar";
 import { Image } from "@/mk/components/ui/Image/Image";
 import useAxios from "@/mk/hooks/useAxios";
@@ -49,12 +49,6 @@ const toneClassMap: Record<Tone, string> = {
   warning: styles.toneWarning,
   info: styles.toneInfo,
   accent: styles.toneAccent,
-};
-
-const formatDetailDate = (dateStr: string | null = "") => {
-  const formatted = formatToDayFdMYH(dateStr, true, true, false) || "";
-  if (!formatted) return "-/-";
-  return formatted.replace(/ del (\d{4}) - /, ", $1 - ");
 };
 
 const DetailBadge = ({
@@ -174,8 +168,10 @@ const RelatedAccessCard = ({
         <DetailBadge label={statusInfo.label} tone={statusInfo.tone} />
       </div>
       <div className={styles.relatedTimes}>
-        <span>Ingreso: {formatDetailDate(access?.in_at || access?.begin_at)}</span>
-        <span>Salida: {formatDetailDate(access?.out_at)}</span>
+        <span>
+          Ingreso: {formatAccessDateTime(access?.in_at || access?.begin_at, "long")}
+        </span>
+        <span>Salida: {formatAccessDateTime(access?.out_at, "long")}</span>
       </div>
     </button>
   );
@@ -265,7 +261,7 @@ const RenderView: React.FC<AccessRenderViewProps> = ({
     "/accesses",
     "GET",
     {
-      searchBy: item?.access_id || item?.id,
+      searchBy: item?.id,
       fullType: "DET",
       perPage: -1,
       page: 1,
@@ -335,9 +331,18 @@ const RenderView: React.FC<AccessRenderViewProps> = ({
     },
     { label: "Movimiento", value: movementMode },
     { label: approvalLabel, value: approvalSummary },
-    { label: "Fecha de solicitud", value: formatDetailDate(accessDetail?.begin_at) },
-    { label: "Ingreso", value: formatDetailDate(accessDetail?.in_at) },
-    { label: "Salida", value: formatDetailDate(accessDetail?.out_at) },
+    {
+      label: "Fecha de solicitud",
+      value: formatAccessDateTime(accessDetail?.begin_at, "long"),
+    },
+    {
+      label: "Ingreso",
+      value: formatAccessDateTime(accessDetail?.in_at, "long"),
+    },
+    {
+      label: "Salida",
+      value: formatAccessDateTime(accessDetail?.out_at, "long"),
+    },
     {
       label: "Guardia de ingreso",
       value: guardInName ? <PersonValue person={accessDetail?.guardia} /> : "-/-",
@@ -384,7 +389,7 @@ const RenderView: React.FC<AccessRenderViewProps> = ({
   const historyItems = [
     accessDetail?.begin_at
       ? {
-          date: formatDetailDate(accessDetail.begin_at),
+          date: formatAccessDateTime(accessDetail.begin_at, "long"),
           sentence:
             accessType === "P"
               ? (
@@ -415,7 +420,7 @@ const RenderView: React.FC<AccessRenderViewProps> = ({
       : null,
     accessDetail?.confirm_at
       ? {
-          date: formatDetailDate(accessDetail.confirm_at),
+          date: formatAccessDateTime(accessDetail.confirm_at, "long"),
           sentence: approvalInfo.actorName ? (
             accessDetail?.confirm === "N" || accessDetail?.rejected_guard_id ? (
               <>
@@ -450,7 +455,7 @@ const RenderView: React.FC<AccessRenderViewProps> = ({
       : null,
     accessDetail?.in_at
       ? {
-          date: formatDetailDate(accessDetail.in_at),
+          date: formatAccessDateTime(accessDetail.in_at, "long"),
           sentence: guardInName ? (
             <>
               El guardia <strong>{guardInName}</strong> registró el ingreso de{" "}
@@ -468,7 +473,7 @@ const RenderView: React.FC<AccessRenderViewProps> = ({
       : null,
     accessDetail?.out_at
       ? {
-          date: formatDetailDate(accessDetail.out_at),
+          date: formatAccessDateTime(accessDetail.out_at, "long"),
           sentence: guardOutName ? (
             <>
               El guardia <strong>{guardOutName}</strong> registró la salida de{" "}
@@ -538,7 +543,7 @@ const RenderView: React.FC<AccessRenderViewProps> = ({
           <p className={styles.modalTitle}>
             <span className={styles.modalTitleMain}>Acceso </span>
             <span className={styles.modalTitleId}>
-              #{accessDetail?.id || item?.access_id || item?.id || "-/-"}
+              #{accessDetail?.id || item?.id || "-/-"}
             </span>
           </p>
         }
@@ -768,7 +773,7 @@ const RenderView: React.FC<AccessRenderViewProps> = ({
                           {[
                             action?.guardName || "",
                             action?.deviceName || "",
-                            formatDetailDate(action?.date_at),
+                            formatAccessDateTime(action?.date_at, "long"),
                           ]
                             .filter(Boolean)
                             .join(" · ")}
