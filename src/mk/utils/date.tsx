@@ -259,9 +259,11 @@ export const getBusinessDate = (date: Date = new Date()): string => {
   return `${parts.year}-${parts.month}-${parts.day}`;
 };
 
+const explicitTimeZone = /(?:Z|[+-]\d{2}:?\d{2})$/i;
+
 const parseUtcInstant = (dateStr: string): Date => {
   let normalized = dateStr.trim().replace(" ", "T");
-  if (!/(?:Z|[+-]\d{2}:?\d{2})$/i.test(normalized)) {
+  if (!explicitTimeZone.test(normalized)) {
     normalized += "Z";
   }
 
@@ -277,6 +279,33 @@ export const formatBusinessDateTime = (
   if (!parts) return "";
 
   return `${parts.day}/${parts.month}/${parts.year}, ${parts.hour}:${parts.minute}`;
+};
+
+const accessTimestamp =
+  /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?$/i;
+
+export const formatAccessDateTime = (
+  value: string | null | undefined,
+  style: "short" | "long" = "short",
+): string => {
+  const timestamp = value?.trim();
+  if (!timestamp || !accessTimestamp.test(timestamp)) return "-/-";
+
+  const date = parseUtcInstant(timestamp);
+  if (Number.isNaN(date.getTime())) return "-/-";
+
+  // Legacy access fields without an offset already contain Bolivia wall time.
+  // UTC formatting preserves those clock fields regardless of the browser zone.
+  return new Intl.DateTimeFormat(getActiveLocale(), {
+    timeZone: explicitTimeZone.test(timestamp) ? BUSINESS_TIME_ZONE : "UTC",
+    weekday: style,
+    year: "numeric",
+    month: style === "long" ? "long" : "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).format(date);
 };
 
 export function getFormattedDate(locale?: AppLocale) {
