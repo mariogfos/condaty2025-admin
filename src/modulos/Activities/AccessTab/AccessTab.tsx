@@ -1,7 +1,7 @@
 // esto? revisar todo las funciones que estan como props para sacar a fuera
 import React, { useEffect, useMemo, useState } from "react";
 import styles from "../Activities.module.css";
-import { getDateTimeStrMesShort } from "@/mk/utils/date";
+import { formatAccessDateTime } from "@/mk/utils/date";
 import { getFullName } from "@/mk/utils/string";
 import useCrud, { ModCrudType } from "@/mk/hooks/useCrud/useCrud";
 import NotAccess from "@/components/auth/NotAccess/NotAccess";
@@ -226,7 +226,7 @@ const AccessesTab: React.FC<AccessesTabProps> = ({
 
         return response?.data ? [response.data] : [];
       },
-      renderView: (props: any) => <RenderView {...props} />,
+      renderView: (props: any) => <RenderView key={props.item?.id} {...props} />,
     };
   }, []);
   const getListUnits = (extraData: any) => {
@@ -308,13 +308,7 @@ const AccessesTab: React.FC<AccessesTabProps> = ({
         label: "Entrada",
         list: {
           onRender: (props: any) => {
-            return (
-              <div>
-                {props?.item?.in_at
-                  ? getDateTimeStrMesShort(props.item.in_at)
-                  : "-/-"}
-              </div>
-            );
+            return <div>{formatAccessDateTime(props.item?.in_at)}</div>;
           },
         },
         filter: {
@@ -330,13 +324,7 @@ const AccessesTab: React.FC<AccessesTabProps> = ({
         label: "Salida",
         list: {
           onRender: (props: any) => {
-            return (
-              <div>
-                {props.item.out_at
-                  ? getDateTimeStrMesShort(props.item.out_at)
-                  : "-/-"}
-              </div>
-            );
+            return <div>{formatAccessDateTime(props.item?.out_at)}</div>;
           },
         },
       },
