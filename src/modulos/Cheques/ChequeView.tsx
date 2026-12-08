@@ -55,7 +55,7 @@ export default function ChequeView({ open, onClose, item, execute, reLoad, showT
   const fields = [
     ["Número", cheque.number],
     ["Estado", chequeStatus[cheque.status] || cheque.status],
-    ["Talonario", cheque.book?.name || `${cheque.book?.first_number || ""} – ${cheque.book?.last_number || ""}`],
+    ["Talonario", cheque.book_reference || (cheque.book ? cheque.book.name || `${cheque.book.first_number} – ${cheque.book.last_number}` : "Sin talonario")],
     ["Cuenta", [cheque.bank_account?.alias_holder, cheque.bank_account?.account_number].filter(Boolean).join(" · ")],
     ["Beneficiario", cheque.payee],
     ["Monto", cheque.amount !== null ? formatBs(cheque.amount) : null],
