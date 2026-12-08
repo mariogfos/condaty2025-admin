@@ -66,24 +66,46 @@ describe("Proveedor opcional en nuevo egreso", () => {
   });
 });
 
-describe("Cheque en nuevo egreso", () => {
-  it("exige uno libre, asigna su cuenta y envía el beneficiario", async () => {
+describe("Cheque opcional en nuevo egreso", () => {
+  const mount = () => {
     const onSave = vi.fn();
-    const execute = vi.fn().mockResolvedValue({ data: { success: true, data: [
-      { id: 5, number: "0012", bank_account_id: 7, book: { name: "Talonario A" } },
-    ] } });
-    render(<RenderForm open onClose={vi.fn()} onSave={onSave} showToast={vi.fn()} execute={execute} reLoad={vi.fn()}
-      item={{ date_at: "2026-10-08", category_id: 1, subcategory_id: 2, description: "Mantenimiento", amount: 100, type: "C" }}
+    render(<RenderForm open onClose={vi.fn()} onSave={onSave} showToast={vi.fn()} execute={vi.fn()} reLoad={vi.fn()}
+      item={{ date_at: "2026-12-08", category_id: 1, subcategory_id: 2, description: "Mantenimiento", amount: 100, type: "C" }}
       extraData={{ categories: [{ id: 1, name: "Mantenimiento" }], subcategories: [{ id: 2, name: "Servicios", category_id: 1 }],
-        bankAccounts: [{ id: 7, alias_holder: "Corriente" }], suppliers: [] }} />);
+        bankAccounts: [{ id: 7, alias_holder: "Corriente", account_type: "C", status: "A" }], suppliers: [] }} />);
+    return onSave;
+  };
 
-    await waitFor(() => expect(execute).toHaveBeenCalledWith("/cheques/available", "GET", {}, false, true));
-    await waitFor(() => expect(screen.getByRole("option", { name: /0012/ })).toBeInTheDocument());
+  it("permite ambos campos vacíos y no envía una emisión de cheque", () => {
+    const onSave = mount();
+    fireEvent.click(screen.getByRole("button", { name: "Guardar egreso" }));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ type: "C" }));
+    expect(onSave.mock.calls[0][0]).not.toHaveProperty("cheque_number");
+    expect(onSave.mock.calls[0][0]).not.toHaveProperty("cheque_id");
+  });
+
+  it("exige número al indicar talonario, conserva ceros y envía sólo los campos manuales", () => {
+    const onSave = mount();
+    fireEvent.change(screen.getByLabelText("cheque_book_reference"), { target: { value: "Talonario B" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar egreso" }));
     expect(onSave).not.toHaveBeenCalled();
-    fireEvent.change(screen.getByLabelText("cheque_id"), { target: { value: "5" } });
-    fireEvent.change(screen.getByLabelText("cheque_payee"), { target: { value: "Jardines del Norte" } });
+    fireEvent.change(screen.getByLabelText("cheque_number"), { target: { value: "00012" } });
+    fireEvent.change(screen.getByLabelText("cheque_payee"), { target: { value: "Jardines" } });
+    fireEvent.change(screen.getByLabelText("bank_account_id"), { target: { value: "7" } });
     fireEvent.click(screen.getByRole("button", { name: "Guardar egreso" }));
-    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ type: "C", cheque_id: 5, cheque_payee: "Jardines del Norte", bank_account_id: 7 }));
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ cheque_number: "00012", cheque_book_reference: "Talonario B", cheque_payee: "Jardines", bank_account_id: "7" }));
+    expect(onSave.mock.calls[0][0]).not.toHaveProperty("cheque_id");
+  });
+
+  it("permite número sin talonario y limpia sus datos al cambiar de método", () => {
+    const onSave = mount();
+    fireEvent.change(screen.getByLabelText("cheque_number"), { target: { value: "70" } });
+    fireEvent.change(screen.getByLabelText("cheque_payee"), { target: { value: "Proveedor" } });
+    fireEvent.change(screen.getByLabelText("bank_account_id"), { target: { value: "7" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar egreso" }));
+    expect(onSave).toHaveBeenLastCalledWith(expect.objectContaining({ cheque_number: "70", cheque_book_reference: null }));
+    fireEvent.change(screen.getByLabelText("type"), { target: { value: "E" } });
+    fireEvent.click(screen.getByRole("button", { name: "Guardar egreso" }));
+    expect(onSave.mock.lastCall?.[0]).not.toHaveProperty("cheque_number");
   });
 });
