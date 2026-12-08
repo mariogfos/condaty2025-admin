@@ -41,9 +41,10 @@ export default function Cheques() {
     number: { rules: [], api: "e", label: "Número", list: { order: 1, width: 120 } },
     cheque_book_id: {
       rules: [], api: "e", label: "Talonario",
-      list: { order: 2, onRender: ({ item }: any) => item.book?.name || `${item.book?.first_number || ""} – ${item.book?.last_number || ""}` },
+      list: { order: 2, onRender: ({ item }: any) => item.book_reference || (item.book ? item.book.name || `${item.book.first_number} – ${item.book.last_number}` : "Sin talonario") },
       filter: { label: "Talonario", options: (extra: any) => [
         { id: "ALL", name: "Todos" },
+        { id: "NONE", name: "Sin talonario" },
         ...(extra?.books || []).map((book: any) => ({ id: book.id, name: `${book.name || `${book.first_number} – ${book.last_number}`} · ${book.free_count} libres` })),
       ] },
     },
@@ -80,7 +81,7 @@ export default function Cheques() {
   if (!userCan("outlays", "R")) return <NotAccess />;
 
   return <>
-    <List height="100%" emptyMsg="Aún no hay cheques registrados en este condominio." emptyLine2="Crea un talonario desde una cuenta corriente para comenzar." emptyIcon={<BookOpenCheck size={80} color="var(--cWhiteV1)" />} filterBreakPoint={1700} />
+    <List height="100%" emptyMsg="Aún no hay cheques registrados en este condominio." emptyLine2="Registra un cheque desde un egreso o crea un talonario." emptyIcon={<BookOpenCheck size={80} color="var(--cWhiteV1)" />} filterBreakPoint={1700} />
     {userCan("outlays", "C") ? <ChequeBookForm open={bookFormOpen} onClose={() => setBookFormOpen(false)}
       accounts={extraData?.bankAccounts || []} execute={execute} reLoad={reLoad} getExtraData={getExtraData} showToast={showToast} /> : null}
   </>;
