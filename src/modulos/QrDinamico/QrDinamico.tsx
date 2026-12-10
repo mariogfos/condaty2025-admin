@@ -1,7 +1,10 @@
 'use client';
 import React, { useState, useEffect, useCallback } from 'react';
+import { Download } from 'lucide-react';
 import { useAuth } from '@/mk/contexts/AuthProvider';
 import useAxios from '@/mk/hooks/useAxios';
+import Button from '@/mk/components/forms/Button/Button';
+import { encodeReportViewerState } from '@/modulos/Reports/reportViewerState';
 import NotAccess from '@/components/auth/NotAccess/NotAccess';
 import styles from './QrDinamico.module.css';
 import {
@@ -70,7 +73,7 @@ const mergeOrders = (currentOrders: QrOrder[], incomingOrders: QrOrder[]) => {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 const QrDinamico = () => {
-  const { userCan, setStore, store } = useAuth();
+  const { user, userCan, setStore, store, showToast } = useAuth();
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('orders');
   const [filters, setFilters] = useState<QrOrderFilters>({ per_page: QR_BATCH_SIZE, page: 1 });
@@ -97,8 +100,6 @@ const QrDinamico = () => {
     if (f.date_from) params.date_from = f.date_from;
     if (f.date_to) params.date_to = f.date_to;
     if (f.reconciliation) params.reconciliation = f.reconciliation;
-    params.per_page = String(f.per_page ?? QR_BATCH_SIZE);
-    params.page = String(f.page ?? 1);
     return params;
   }, []);
 
@@ -111,7 +112,11 @@ const QrDinamico = () => {
     if (append) {
       setLoadingMoreOrders(true);
     }
-    const response = await fetchOrders('qr-dynamic/orders', 'GET', buildParams(f));
+    const response = await fetchOrders('qr-dynamic/orders', 'GET', {
+      ...buildParams(f),
+      per_page: String(f.per_page ?? QR_BATCH_SIZE),
+      page: String(f.page ?? 1),
+    });
     const payload = response?.data;
 
     if (requestId !== latestOrdersRequestRef.current) return;
@@ -146,6 +151,18 @@ const QrDinamico = () => {
     const newFilters = { ...filters, [key]: value, page: 1, per_page: QR_BATCH_SIZE };
     setFilters(newFilters);
     loadOrders(newFilters);
+  };
+
+  const handleExport = () => {
+    const params = buildParams(filters);
+    const state = encodeReportViewerState({ params });
+    const reportWindow = window.open(`/reports/view?preset=qr-orders&state=${state}`, '_blank');
+    if (!reportWindow) {
+      showToast('El navegador bloqueó la apertura del reporte.', 'error');
+      return;
+    }
+
+    reportWindow.opener = null;
   };
 
   const handleTabChange = (tab: ActiveTab) => {
@@ -239,7 +256,12 @@ const QrDinamico = () => {
         <div className={styles.headerLeft}>
           <h1 className={styles.headerTitle}>QR Dinámico</h1>
         </div>
-        {/* RN-ADM-04: el admin no genera ni anula QR dinámicos */}
+        {activeTab === 'orders' && Boolean(user?.fosrole_id) && (
+          <Button variant="secondary" small style={{ width: 'fit-content' }} onClick={handleExport}>
+            <Download size={16} aria-hidden="true" />
+            Exportar
+          </Button>
+        )}
       </div>
 
       {/* Tabs */}
