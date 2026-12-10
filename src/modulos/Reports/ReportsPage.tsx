@@ -287,6 +287,10 @@ const resolveDownloadError = (body: string, fallback: string) => {
 };
 
 const parseInitialDateRange = (state: ReportViewerState, reportKey: string) => {
+  if (reportKey === "qr-orders") {
+    return { startDate: "", endDate: "", allDates: true };
+  }
+
   const filterBy = String(state?.params?.filterBy || "");
   const tokens = filterBy
     .split("|")
@@ -1556,7 +1560,7 @@ const ReportsPage = () => {
             </div>
           </ToolbarPopover>
 
-          {!isGuaranteeBalancesReport(reportKey) && <ToolbarPopover
+          {reportKey !== "qr-orders" && !isGuaranteeBalancesReport(reportKey) && <ToolbarPopover
             label="Rango"
             value={buildTriggerLabel(allDates, startDate, endDate)}
             open={openPopover === "range"}
