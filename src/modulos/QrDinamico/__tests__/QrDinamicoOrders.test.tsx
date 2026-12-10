@@ -1,8 +1,18 @@
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import QrDinamico from "../QrDinamico";
+import { decodeReportViewerState } from "@/modulos/Reports/reportViewerState";
 
 const executeMock = vi.fn();
+
+vi.mock("@/mk/contexts/AuthProvider", () => ({
+  useAuth: () => ({
+    user: { fosrole_id: 1 },
+    userCan: () => true,
+    store: {},
+    setStore: vi.fn(),
+  }),
+}));
 
 vi.mock("@/mk/hooks/useAxios", () => ({
   default: () => ({ execute: executeMock, loaded: true }),
@@ -28,6 +38,34 @@ describe("QrDinamico — órdenes (QR-13)", () => {
   beforeEach(() => {
     executeMock.mockReset();
     executeMock.mockResolvedValue(ORDERS_OK);
+  });
+
+  it("abre el visor de exportación con el alcance del listado", async () => {
+    const popup = { opener: window };
+    const open = vi.spyOn(window, "open").mockReturnValue(popup as Window);
+    try {
+      const { container, getByRole, queryByRole } = render(<QrDinamico />);
+      fireEvent.change(container.querySelector("#filter-state")!, { target: { value: "2" } });
+      fireEvent.change(container.querySelector("#filter-type")!, { target: { value: "R" } });
+      fireEvent.change(container.querySelector("#filter-date-to")!, { target: { value: "2026-12-10" } });
+      fireEvent.click(getByRole("button", { name: "Exportar" }));
+
+      const url = new URL(String(open.mock.calls[0][0]), "https://admin.example");
+      expect(url.pathname).toBe("/reports/view");
+      expect(url.searchParams.get("preset")).toBe("qr-orders");
+      expect(decodeReportViewerState(url.searchParams.get("state")).params).toEqual({
+        order_state: "2",
+        payment_type: "R",
+        date_to: "2026-12-10",
+      });
+      expect(popup.opener).toBeNull();
+
+      fireEvent.click(getByRole("button", { name: "Por conciliar" }));
+      expect(queryByRole("button", { name: "Exportar" })).toBeNull();
+      await waitFor(() => expect(ordersCalls().at(-1)?.[2]).toMatchObject({ reconciliation: "open" }));
+    } finally {
+      open.mockRestore();
+    }
   });
 
   it("muestra las fechas que manda el API, no Invalid Date", async () => {
