@@ -767,13 +767,13 @@
   white-space: nowrap;
 }
 
-:is([data-report-key^="accounts-receivable"], [data-report-key="overdue-expenses-by-unit"], [data-report-key^="guarantee-"], [data-report-key="reservations-by-month"]) .headerCell,
-:is([data-report-key^="accounts-receivable"], [data-report-key="overdue-expenses-by-unit"], [data-report-key^="guarantee-"], [data-report-key="reservations-by-month"]) .bodyCell {
+:is([data-report-key^="accounts-receivable"], [data-report-key="overdue-expenses-by-unit"], [data-report-key^="guarantee-"], [data-report-key="reservations-by-month"], [data-report-key="qr-orders"]) .headerCell,
+:is([data-report-key^="accounts-receivable"], [data-report-key="overdue-expenses-by-unit"], [data-report-key^="guarantee-"], [data-report-key="reservations-by-month"], [data-report-key="qr-orders"]) .bodyCell {
   padding-inline: 6px;
   font-size: 11.5px;
 }
 
-:is([data-report-key^="accounts-receivable"], [data-report-key="overdue-expenses-by-unit"], [data-report-key^="guarantee-"], [data-report-key="reservations-by-month"]) .headerCellTitle {
+:is([data-report-key^="accounts-receivable"], [data-report-key="overdue-expenses-by-unit"], [data-report-key^="guarantee-"], [data-report-key="reservations-by-month"], [data-report-key="qr-orders"]) .headerCellTitle {
   white-space: normal;
 }
 
