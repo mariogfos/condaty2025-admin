@@ -125,7 +125,7 @@ describe("Edición de multa", () => {
     expect(mocks.execute.mock.calls.filter((call) => call[1] === "PUT")).toHaveLength(1);
     expect(mocks.execute).toHaveBeenLastCalledWith("/financial-records/debt/42/workspace", "GET", {}, false, true);
     expect(onChanged).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Cerrar", exact: true }));
+    fireEvent.click(screen.getByRole("button", { name: /^Cerrar$/ }));
     fireEvent.click(screen.getByRole("button", { name: "Más acciones" }));
     fireEvent.click(screen.getByRole("menuitem", { name: "Editar multa" }));
     expect(screen.getByText("Bs 40.00")).toBeVisible();
