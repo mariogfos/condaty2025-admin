@@ -146,17 +146,6 @@ const AccessesTab: React.FC<AccessesTabProps> = ({
     }
     return { filterBy: currentFilters };
   };
-  const getSearchParams = (searchTerm: string) => {
-    const resolvedTerm = String(searchTerm || "").trim();
-    const normalizedIdCandidate = resolvedTerm.replace(/^#/, "");
-    const isAccessIdSearch = /^\d+$/.test(normalizedIdCandidate);
-
-    return {
-      searchBy: isAccessIdSearch ? normalizedIdCandidate : resolvedTerm,
-      searchById: isAccessIdSearch ? normalizedIdCandidate : "",
-      fullType: isAccessIdSearch ? "DET" : "L",
-    };
-  };
   const onSaveFilterModal = ({ startDate, endDate }: any) => {
     let err: { startDate?: string; endDate?: string } = {};
     if (!startDate) err.startDate = "La fecha de inicio es obligatoria";
@@ -211,21 +200,6 @@ const AccessesTab: React.FC<AccessesTabProps> = ({
       },
       search: true,
       validateExport: validateAccessReportExport,
-      getListRows: (response: any, requestParams?: Record<string, any>) => {
-        if (requestParams?.fullType !== "DET") {
-          return Array.isArray(response?.data) ? response.data : [];
-        }
-
-        if (Array.isArray(response?.data)) {
-          return response.data;
-        }
-
-        if (response?.data?.access) {
-          return [response.data.access];
-        }
-
-        return response?.data ? [response.data] : [];
-      },
       renderView: (props: any) => <RenderView key={props.item?.id} {...props} />,
     };
   }, []);
@@ -403,7 +377,6 @@ const AccessesTab: React.FC<AccessesTabProps> = ({
     paramsInitial,
     mod: modAccess,
     fields: fieldsAccess,
-    getSearch: getSearchParams,
     getFilter: handleGetFilter,
   });
 
