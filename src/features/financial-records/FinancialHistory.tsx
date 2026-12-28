@@ -16,6 +16,7 @@ const ACTION_LABELS: Record<string, string> = {
   integration_payment_applied: "Ingreso aplicado por integración",
   integration_payment_changed: "Ingreso actualizado por integración",
   debt_created: "Deuda creada",
+  debt_cancelled: "Deuda anulada",
   payment_created: "Ingreso registrado",
   expense_created: "Egreso registrado",
   payment_confirmed: "Pago confirmado",
