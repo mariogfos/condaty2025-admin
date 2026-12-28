@@ -49,6 +49,7 @@ const renderMethodCell = (props: any) => {
     C: "Cheque",
     Q: "Pago QR",
     O: "Pago en oficina",
+    X: "Pago externo automático",
   };
   return <div>{methodMap[props.item.method] || props.item.method}</div>;
 };
@@ -263,6 +264,7 @@ const Payments = () => {
     { id: "C", name: "Cheque" },
     { id: "Q", name: "Pago QR" },
     { id: "O", name: "Pago en oficina" },
+    { id: "X", name: "Pago externo automático" },
   ];
 
   const getStatusOptions = () => [
