@@ -358,6 +358,7 @@ const RenderView: React.FC<DetailPaymentProps> = memo((props) => {
       E: "Efectivo",
       C: "Cheque",
       Q: "Pago QR",
+      X: "Pago externo automático",
       //O: 'Pago en oficina',
     };
     return typeMap[type] || type;
