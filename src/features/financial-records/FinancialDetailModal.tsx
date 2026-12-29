@@ -14,6 +14,7 @@ import { AlertCircle, CheckCircle2, Clock3, ReceiptText, X } from "lucide-react"
 import { FinancialHistory } from "./FinancialHistory";
 import { FinancialRecordActions } from "./FinancialRecordActions";
 import { debtDiscountLabel } from "./debtDiscountFields";
+import useDebtCancellation from "./useDebtCancellation";
 import { useFinancialWorkspace } from "./useFinancialWorkspace";
 import styles from "./FinancialDetail.module.css";
 import type {
@@ -77,6 +78,17 @@ export const FinancialDetailModal = ({
     error: remoteWorkspaceError,
     refresh,
   } = useFinancialWorkspace(record, open && !workspaceOverride);
+  const cancellation = useDebtCancellation(
+    open && !loading && !previewMode && !workspaceOverride && record?.type === "debt",
+    record?.id,
+    () => {
+      void onRecordChanged?.();
+      onClose();
+    },
+  );
+  const menuActions = cancellation.action
+    ? [...customActions.filter((action) => action.id !== "cancel-debt"), cancellation.action]
+    : customActions;
   const remoteWorkspaceMatchesRecord = Boolean(
     remoteWorkspace &&
       record &&
@@ -125,6 +137,7 @@ export const FinancialDetailModal = ({
   };
 
   if (!mounted || !open) return null;
+  if (cancellation.open) return cancellation.dialog;
 
   return createPortal(
     <div className={styles.overlay} onMouseDown={handleBackdrop}>
@@ -151,7 +164,7 @@ export const FinancialDetailModal = ({
                 <FinancialRecordActions
                   record={actionRecord}
                   capabilities={workspace?.capabilities}
-                  customActions={customActions}
+                  customActions={menuActions}
                   onChanged={handleRecordChanged}
                   previewMode={previewMode}
                 />
