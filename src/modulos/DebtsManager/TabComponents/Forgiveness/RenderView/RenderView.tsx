@@ -1,3 +1,4 @@
+import useDebtCancellation from '@/features/financial-records/useDebtCancellation';
 import DataModal from '@/mk/components/ui/DataModal/DataModal';
 import Table from '@/mk/components/ui/Table/Table';
 import { getDateStrMesShort } from '@/mk/utils/date';
@@ -43,8 +44,12 @@ const LabelValue = ({
   );
 };
 
-const RenderView = ({ open, onClose, item, onDel, onEdit }: any) => {
+const RenderView = ({ open, onClose, item, onDel, onEdit, reLoad }: any) => {
   const { user } = useAuth();
+  const cancellation = useDebtCancellation(open, item?.id, () => {
+    reLoad?.();
+    onClose();
+  });
   const header = [
     {
       key: 'Tipo',
@@ -96,6 +101,7 @@ const RenderView = ({ open, onClose, item, onDel, onEdit }: any) => {
     }
     return status;
   };
+  if (cancellation.open) return cancellation.dialog;
   return (
     <DataModal
       title="Detalle de condonación"
@@ -115,7 +121,11 @@ const RenderView = ({ open, onClose, item, onDel, onEdit }: any) => {
               Editar
             </Button>
           )}
-          {item?.status == 'P' || item?.status == 'S' || item?.status == 'X' ? null : (
+          {cancellation.action ? (
+            <Button onClick={cancellation.action.onSelect} variant="secondary" style={{ flex: 1 }}>
+              Anular deuda
+            </Button>
+          ) : item?.status == 'P' || item?.status == 'S' || item?.status == 'X' ? null : (
             <Button onClick={() => onDel(item)} variant="secondary" style={{ flex: 1 }}>
               Anular
             </Button>
