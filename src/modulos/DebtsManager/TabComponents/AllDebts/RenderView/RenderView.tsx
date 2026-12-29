@@ -25,7 +25,6 @@ import {
   getAvailableActions as getAvailableActionsFromConstants,
 } from "../../constants";
 import { paymentsApi } from "@/modulos/Payments/api";
-import useReservationDebtCancellation from "@/modulos/DebtsManager/useReservationDebtCancellation";
 import DebtQrSection from "@/modulos/QrDinamico/DebtQrSection/DebtQrSection";
 import { Ban, PencilLine } from "lucide-react";
 import { FinancialDetailModal } from "@/features/financial-records/FinancialDetailModal";
@@ -101,14 +100,6 @@ const RenderView: React.FC<RenderViewProps> = ({
 
   const debtDetail = currentItem || data?.data?.[0] || item;
   const debtType = debtDetail?.type || debtDetail?.debt?.type || 0;
-  const reservationCancellation = useReservationDebtCancellation(
-    open && Number(debtType) === 2 && !hideEditAndDeleteButtons,
-    debtDetail?.id,
-    () => {
-      onClose();
-      onReload?.();
-    },
-  );
   const executeRef = useRef(execute);
 
   const hasApiData = data?.data?.[0];
@@ -567,7 +558,6 @@ const RenderView: React.FC<RenderViewProps> = ({
   );
 
   const customActions = [
-    ...(reservationCancellation.action ? [reservationCancellation.action] : []),
     ...(showEditAction
       ? [
           {
@@ -592,7 +582,6 @@ const RenderView: React.FC<RenderViewProps> = ({
   ];
 
   const isChildModalOpen =
-    reservationCancellation.open ||
     showExpenseDetail ||
     showReservationDetail ||
     showPaymentModal ||
@@ -672,7 +661,6 @@ const RenderView: React.FC<RenderViewProps> = ({
         </p>
       ) : undefined)}
 
-      {reservationCancellation.dialog}
 
       {/* Modales de detalle - solo para los que son modales */}
       {showExpenseDetail && (

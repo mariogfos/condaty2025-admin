@@ -230,7 +230,7 @@ export const units = (unidades: AssignedList) => {
 export const sumExpenses = (unidades: AssignedList) => {
   let sum = 0;
   unidades.map((uni) => {
-    sum = sum + Number(uni.amount);
+    if (uni.status !== "X") sum += Number(uni.amount);
   });
   return sum;
 };
@@ -272,7 +272,7 @@ export const isUnitInDefault = (props: Debt) => {
 export const sumPenalty = (unidades: AssignedList) => {
   let sum: number = 0;
   unidades.map((uni) => {
-    sum = sum + Number(uni.penalty_amount);
+    if (uni.status !== "X") sum += Number(uni.penalty_amount);
   });
   return sum;
 };
