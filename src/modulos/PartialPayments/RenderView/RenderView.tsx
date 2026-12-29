@@ -14,7 +14,6 @@ import { getFullName, getUrlImages } from "@/mk/utils/string";
 import { hasMaintenanceValue } from "@/mk/utils/utils";
 import RenderDel from "@/modulos/Payments/RenderDel/RenderDel";
 import { paymentsApi } from "@/modulos/Payments/api";
-import useReservationDebtCancellation from "@/modulos/DebtsManager/useReservationDebtCancellation";
 import { FinancialDetailModal } from "@/features/financial-records/FinancialDetailModal";
 import { getUsdDebtFields } from "@/features/financial-records/usdDebtFields";
 import { getDebtDiscountFields } from "@/features/financial-records/debtDiscountFields";
@@ -272,15 +271,7 @@ const RenderView = ({
     </div>
   );
 
-  const reservationCancellation = useReservationDebtCancellation(
-    open && Number(item?.type ?? propItem?.type) === 2,
-    propItem?.id,
-    () => {
-      onClose();
-      reLoad?.();
-    },
-  );
-  const hasChildModal = openDetail.open || openFormAccount || openConfirmDel || reservationCancellation.open;
+  const hasChildModal = openDetail.open || openFormAccount || openConfirmDel;
 
   return (
     <>
@@ -306,7 +297,6 @@ const RenderView = ({
         loading={loading || !item?.id}
         onRecordChanged={async () => { await getDetail(); await reLoad?.(); }}
         footer={footer}
-        customActions={reservationCancellation.action ? [reservationCancellation.action] : []}
       >
         {(workspace) => (
           <>
@@ -350,7 +340,6 @@ const RenderView = ({
         )}
       </FinancialDetailModal>
 
-      {reservationCancellation.dialog}
 
       {openDetail.open && (
         <RenderViewPayment
