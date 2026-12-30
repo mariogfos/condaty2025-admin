@@ -19,6 +19,7 @@ import type { TableRowContextMenuConfig } from "@/mk/components/ui/Table/Table";
 import { Ban, CheckCircle2, Eye, FileImage } from "lucide-react";
 import { getUrlImages } from "@/mk/utils/string";
 import { paymentsApi } from "./api";
+import { canCancelIncome } from "./cancellation";
 
 const renderDptosCell = (props: any) => (
   <div>{String(props.item.dptos).replace(/,/g, "")}</div>
@@ -464,11 +465,27 @@ const Payments = () => {
     );
   };
 
+  const cancellationRequest = React.useRef(0);
+  const openCancellation = async (id: string) => {
+    const request = ++cancellationRequest.current;
+    const { data, error } = await execute(paymentsApi.detail(id), "GET", {}, false, true);
+    if (request !== cancellationRequest.current) return;
+    if (!data?.success || data.data?.id !== id) {
+      showToast(error?.data?.message || data?.message || "No se pudo verificar el ingreso.", "error");
+      return;
+    }
+    if (!canCancelIncome(data.data)) {
+      showToast("Ya no se puede anular este ingreso. Actualiza el listado.", "error");
+      return;
+    }
+    onDel(data.data);
+  };
+
   const rowContextMenu = useMemo<TableRowContextMenuConfig<any>>(
     () => ({
       items: (row) => {
         const voucherUrls = getPaymentVoucherUrls(row);
-        const canCancel = row?.status === "P" && Boolean(row?.user);
+        const canCancel = row?.status === "P" && userCan("payments", "D");
 
         if (row?.status === "S") {
           return [
@@ -523,14 +540,14 @@ const Payments = () => {
             label: "Anular ingreso",
             icon: Ban,
             danger: true,
-            onClick: () => onDel(row),
+            onClick: () => openCancellation(row.id),
           });
         }
 
         return items;
       },
     }),
-    [approvePayment, onDel, onView],
+    [approvePayment, openCancellation, onView, userCan],
   );
 
   // Verificación de permisos DESPUÉS de todos los hooks

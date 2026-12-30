@@ -230,6 +230,25 @@ describe("acciones del pago por confirmar desde una deuda", () => {
   });
 });
 
+describe("anular desde el detalle de Ingresos", () => {
+  it.each([true, false])("usa la capacidad de la API para un QR de residente (%s)", async (allowed) => {
+    const onDel = vi.fn();
+    state.userCan.mockImplementation((module, action) => module === "payments" && action === "D");
+    state.payment = {
+      ...state.payment, status: "P", method: "Q", owner: { name: "Residente" },
+      user: null, permissions: { can_cancel: allowed },
+    };
+    render(<PaymentRenderView open payment_id="payment-1" onDel={onDel} onClose={vi.fn()} />);
+    await screen.findByRole("button", { name: "Ver Recibo" });
+    if (allowed) {
+      fireEvent.click(screen.getByRole("button", { name: "Anular ingreso" }));
+      expect(onDel).toHaveBeenCalledWith(expect.objectContaining({ id: "payment-1" }));
+    } else {
+      expect(screen.queryByRole("button", { name: "Anular ingreso" })).not.toBeInTheDocument();
+    }
+  });
+});
+
 describe("anular ingreso desde Ver pago", () => {
   const openLinkedPayment = async (capability: boolean, permission: boolean) => {
     setDebt("P");
