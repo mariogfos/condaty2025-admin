@@ -12,7 +12,6 @@ import RenderFormAccount from "../RenderFormAccount/RenderFormAccount";
 import { getDateStrMes, MONTHS } from "@/mk/utils/date";
 import { getFullName, getUrlImages } from "@/mk/utils/string";
 import { hasMaintenanceValue } from "@/mk/utils/utils";
-import RenderDel from "@/modulos/Payments/RenderDel/RenderDel";
 import { paymentsApi } from "@/modulos/Payments/api";
 import { FinancialDetailModal } from "@/features/financial-records/FinancialDetailModal";
 import { getUsdDebtFields } from "@/features/financial-records/usdDebtFields";
@@ -46,7 +45,6 @@ const RenderView = ({
   const [openFormAccount, setOpenFormAccount] = useState(false);
   const [loading, setLoading] = useState(false);
   const [item, setItem] = useState<any>({});
-  const [openConfirmDel, setOpenConfirmDel] = useState(false);
   const [loadingExport, setLoadingExport] = useState(false);
 
   const getDetail = async () => {
@@ -271,7 +269,7 @@ const RenderView = ({
     </div>
   );
 
-  const hasChildModal = openDetail.open || openFormAccount || openConfirmDel;
+  const hasChildModal = openDetail.open || openFormAccount;
 
   return (
     <>
@@ -346,7 +344,11 @@ const RenderView = ({
           open={openDetail.open}
           onClose={() => setOpenDetail({ open: false })}
           payment_id={openDetail.item?.payment_id as string}
-          onDel={() => setOpenConfirmDel(true)}
+          onPaymentCancelled={() => {
+            setOpenDetail({ open: false });
+            void getDetail();
+            reLoad?.();
+          }}
         />
       )}
 
@@ -377,15 +379,6 @@ const RenderView = ({
         />
       )}
 
-      {openConfirmDel && (
-        <RenderDel
-          open={openConfirmDel}
-          onClose={() => setOpenConfirmDel(false)}
-          execute={execute}
-          item={{ ...openDetail.item, id: openDetail.item?.payment_id }}
-          reLoad={getDetail}
-        />
-      )}
     </>
   );
 };

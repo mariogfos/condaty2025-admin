@@ -689,6 +689,10 @@ const RenderView: React.FC<RenderViewProps> = ({
             setShowPaymentModal(false);
           }}
           payment_id={resolvedPaymentId as string | number}
+          onPaymentCancelled={() => {
+            setShowPaymentModal(false);
+            void reloadItem();
+          }}
           noWaiting={true}
         />
       )}

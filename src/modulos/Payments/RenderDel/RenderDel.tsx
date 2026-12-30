@@ -59,7 +59,7 @@ const RenderDel = memo(
 
       addError(
         checkRules({
-          value: canceledObs,
+          value: canceledObs.trim(),
           rules: ["required", "max:500"],
           key: "canceled_obs",
           errors: errs,
@@ -102,7 +102,7 @@ const RenderDel = memo(
       };
 
       try {
-        const { data: response } = await execute(
+        const { data: response, error } = await execute(
           paymentsApi.cancel(item?.id),
           "DELETE",
           params
@@ -113,7 +113,7 @@ const RenderDel = memo(
           reLoad();
           showToast("Ingreso anulado con éxito", "success");
         } else {
-          showToast(response?.message || "Error al anular el ingreso", "error");
+          showToast(response?.message || error?.data?.message || "Error al anular el ingreso", "error");
         }
       } catch (error) {
         console.error("Error deleting payment:", error);
@@ -147,9 +147,8 @@ const RenderDel = memo(
       >
         <div className={styles.delContainer}>
           <p className={styles.warningText}>
-            ¿Seguro que quieres anular este ingreso? Recuerda que si realizas
-            esta acción perderás los cambios y no se reflejará en tu flujo de
-            efectivo.
+            Se anulará el ingreso completo y se recalcularán los saldos de todas
+            las deudas a las que se aplicó.
           </p>
 
           <TextArea
