@@ -25,6 +25,7 @@ import { hasMaintenanceValue } from "@/mk/utils/utils";
 import DetailTable, { type DetailTableColumn } from "@/mk/components/ui/DetailTable/DetailTable";
 import { generateWhatsAppLink } from "@/mk/utils/phone";
 import { paymentsApi } from "../api";
+import RenderDel from "../RenderDel/RenderDel";
 import PaymentQrSection from "@/modulos/QrDinamico/PaymentQrSection/PaymentQrSection";
 import { Ban, PencilLine } from "lucide-react";
 import { FinancialDetailModal } from "@/features/financial-records/FinancialDetailModal";
@@ -38,6 +39,7 @@ interface PaymentDetail {
   id: string | number;
   status: string;
   __openRejectModal?: boolean;
+  permissions?: { can_cancel?: boolean };
   user?: any;
   confirm_obs?: string;
   confirmed_by?: any;
@@ -71,6 +73,7 @@ interface DetailPaymentProps {
   item?: PaymentDetail;
   payment_id?: string | number;
   onDel?: (item?: PaymentDetail) => void;
+  onPaymentCancelled?: () => void;
   style?: CSSProperties;
   noWaiting?: boolean;
   setItem?: (next: PaymentDetail) => void;
@@ -86,6 +89,7 @@ const RenderView: React.FC<DetailPaymentProps> = memo((props) => {
     reLoad,
     item: propItem,
     onDel,
+    onPaymentCancelled,
     payment_id,
     style,
     noWaiting = false,
@@ -99,7 +103,8 @@ const RenderView: React.FC<DetailPaymentProps> = memo((props) => {
   const [item, setItem] = useState<PaymentDetail | null>(propItem || null);
   const { execute } = useAxios();
   const executeRef = useRef(execute);
-  const { user, showToast } = useAuth();
+  const { user, userCan, showToast } = useAuth();
+  const [openCancellation, setOpenCancellation] = useState(false);
   const [openVoucherModal, setOpenVoucherModal] = useState(false);
   const [voucherValue, setVoucherValue] = useState("");
   const [voucherErrors, setVoucherErrors] = useState<{ voucher?: string }>({});
@@ -114,6 +119,7 @@ const RenderView: React.FC<DetailPaymentProps> = memo((props) => {
     if (open) {
       setItem(propItem || null);
       setOnRechazar(Boolean(propItem?.__openRejectModal));
+      setOpenCancellation(false);
       setErrors({});
       setFormState({ confirm_obs: "" });
     }
@@ -424,8 +430,11 @@ const RenderView: React.FC<DetailPaymentProps> = memo((props) => {
   // };
 
   const handleAnularClick = () => {
-    if (item && onDel) {
+    if (!item) return;
+    if (onDel) {
       onDel(item);
+    } else if (canCancelLinkedPayment) {
+      setOpenCancellation(true);
     }
   };
 
@@ -624,8 +633,12 @@ const RenderView: React.FC<DetailPaymentProps> = memo((props) => {
     }
   };
   const canReviewPayment = item?.status === "S";
-  const showCancelIncomeAction =
-    Boolean(item && onDel && item.status === "P" && item.user);
+  const canCancelLinkedPayment = Boolean(
+    !loading && onPaymentCancelled && item.permissions?.can_cancel && userCan("payments", "D"),
+  );
+  const showCancelIncomeAction = item.status === "P" && (
+    Boolean(onDel && item.user) || canCancelLinkedPayment
+  );
   const showReceiptAction = item.status === "P";
   const showShareReceiptAction = item.status === "P";
   const showVoucherAction = hasVoucherUrls;
@@ -847,6 +860,19 @@ const RenderView: React.FC<DetailPaymentProps> = memo((props) => {
         ]
       : []),
   ];
+
+  if (open && openCancellation) {
+    return (
+      <RenderDel
+        key={item.id}
+        open
+        item={item}
+        execute={(url, method, params) => execute(url, method, params)}
+        onClose={() => setOpenCancellation(false)}
+        reLoad={() => onPaymentCancelled?.()}
+      />
+    );
+  }
 
   return (
     <>
