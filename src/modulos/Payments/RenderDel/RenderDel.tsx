@@ -90,6 +90,7 @@ const RenderDel = memo(
       return Object.keys(errs).length === 0;
     }, [canceledObs]);
 
+    const withoutDebt = item?.permissions?.cancel_without_debt === true;
     const handleSave = useCallback(async () => {
       if (cancelInFlight.current) return;
       if (!validar()) return;
@@ -99,6 +100,7 @@ const RenderDel = memo(
       const params = {
         id: item?.id,
         canceled_obs: canceledObs.trim(),
+        ...(withoutDebt && { confirm_without_debt: true }),
       };
 
       try {
@@ -122,7 +124,7 @@ const RenderDel = memo(
         cancelInFlight.current = false;
         setCanceling(false);
       }
-    }, [validar, item?.id, canceledObs, execute, onClose, reLoad, showToast]);
+    }, [validar, item?.id, canceledObs, execute, onClose, reLoad, showToast, withoutDebt]);
 
     const onCloseModal = useCallback(() => {
       setCanceledObs("");
@@ -147,8 +149,9 @@ const RenderDel = memo(
       >
         <div className={styles.delContainer}>
           <p className={styles.warningText}>
-            Se anulará el ingreso completo y se recalcularán los saldos de todas
-            las deudas a las que se aplicó.
+            {withoutDebt
+              ? "Este ingreso no está vinculado a ninguna deuda. Si lo anulas, no cambiará el saldo de ninguna deuda."
+              : "Se anulará el ingreso completo y se recalcularán los saldos de todas las deudas a las que se aplicó."}
           </p>
 
           <TextArea
