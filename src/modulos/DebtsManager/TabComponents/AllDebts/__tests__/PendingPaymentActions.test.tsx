@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
   terms: null as FinancialWorkspace["record"]["usd_terms"],
   execute: vi.fn(),
   showToast: vi.fn(),
+  userCan: vi.fn(),
 }));
 
 vi.mock("@/mk/hooks/useAxios", () => ({
@@ -22,12 +23,15 @@ vi.mock("@/mk/hooks/useAxios", () => ({
   }),
 }));
 vi.mock("@/mk/contexts/AuthProvider", () => ({
-  useAuth: () => ({ user: { id: "admin" }, showToast: state.showToast }),
+  useAuth: () => ({ user: { id: "admin" }, userCan: state.userCan, showToast: state.showToast }),
 }));
 vi.mock("@/features/financial-records/FinancialDetailModal", () => ({
-  FinancialDetailModal: ({ open, title, children, footer }: any) => open ? (
+  FinancialDetailModal: ({ open, title, children, footer, customActions }: any) => open ? (
     <section role="dialog" aria-label={title}>
       {typeof children === "function" ? children({ record: { usd_terms: state.terms } }) : children}
+      {customActions?.map((action: any) => (
+        <button key={action.id} onClick={action.onSelect}>{action.label}</button>
+      ))}
       <footer>{footer}</footer>
     </section>
   ) : null,
@@ -60,6 +64,7 @@ const setDebt = (status = "S", type = 0, paymentId: string | null = "payment-1")
 
 beforeEach(() => {
   vi.clearAllMocks();
+  state.userCan.mockReturnValue(false);
   setDebt();
   state.terms = null;
   state.payment = { id: "payment-1", status: "S", amount: 250, details: [], url_file: ["https://example.invalid/comprobante.jpg"] };
@@ -222,6 +227,64 @@ describe("acciones del pago por confirmar desde una deuda", () => {
     render(<PaymentRenderView open payment_id="payment-1" onClose={vi.fn()} />);
     expect(await screen.findByRole("button", { name: "Aprobar pago" })).toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "Detalle del ingreso" })).toBeInTheDocument();
+  });
+});
+
+describe("anular ingreso desde Ver pago", () => {
+  const openLinkedPayment = async (capability: boolean, permission: boolean) => {
+    setDebt("P");
+    state.payment = { ...state.payment, status: "P", permissions: { can_cancel: capability } };
+    state.userCan.mockImplementation((module, action) => permission && module === "payments" && action === "D");
+    const callbacks = openDebt();
+    fireEvent.click(await screen.findByRole("button", { name: "Ver pago" }));
+    await screen.findByRole("button", { name: /recibo/i });
+    return callbacks;
+  };
+
+  it("reutiliza la confirmación de Ingresos y refresca la deuda al anular", async () => {
+    const original = state.execute.getMockImplementation()!;
+    state.execute.mockImplementation(async (url, method, ...args) => {
+      if (method === "DELETE") return { data: { success: true } };
+      return original(url, method, ...args);
+    });
+    const { onReload } = await openLinkedPayment(true, true);
+    fireEvent.click(await screen.findByRole("button", { name: "Anular ingreso" }));
+    const dialog = screen.getByRole("dialog", { name: "Anular ingreso" });
+    const save = within(dialog).getByRole("button", { name: "Anular ingreso" });
+    fireEvent.click(save);
+    expect(state.execute.mock.calls.some(([, method]) => method === "DELETE")).toBe(false);
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Motivo de anulación" }), {
+      target: { value: "Ingreso duplicado" },
+    });
+    fireEvent.click(save);
+    await waitFor(() => expect(onReload).toHaveBeenCalled());
+    expect(state.execute).toHaveBeenCalledWith("/payments-v2/payment-1", "DELETE", {
+      id: "payment-1", canceled_obs: "Ingreso duplicado",
+    });
+    expect(screen.queryByRole("dialog", { name: "Anular ingreso" })).not.toBeInTheDocument();
+  });
+
+  it.each([[false, true], [true, false]])("respeta autorización API %s y permiso local %s", async (capability, permission) => {
+    await openLinkedPayment(capability, permission);
+    expect(screen.queryByRole("button", { name: "Anular ingreso" })).not.toBeInTheDocument();
+  });
+
+  it("muestra el motivo del bloqueo y conserva el diálogo", async () => {
+    const original = state.execute.getMockImplementation()!;
+    state.execute.mockImplementation(async (url, method, ...args) => {
+      if (method === "DELETE") return { error: { data: { message: "El ingreso tiene un QR bloqueado." } } };
+      return original(url, method, ...args);
+    });
+    const { onReload } = await openLinkedPayment(true, true);
+    fireEvent.click(await screen.findByRole("button", { name: "Anular ingreso" }));
+    const dialog = screen.getByRole("dialog", { name: "Anular ingreso" });
+    fireEvent.change(within(dialog).getByRole("textbox", { name: "Motivo de anulación" }), {
+      target: { value: "Ingreso duplicado" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Anular ingreso" }));
+    await waitFor(() => expect(state.showToast).toHaveBeenCalledWith("El ingreso tiene un QR bloqueado.", "error"));
+    expect(dialog).toBeInTheDocument();
+    expect(onReload).not.toHaveBeenCalled();
   });
 });
 

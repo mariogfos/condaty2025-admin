@@ -23,6 +23,7 @@ const RenderView = (props: {
   onClose: () => void;
   item: Record<string, any>;
   execute: Function;
+  reLoad?: Function;
 }) => {
   const [openPayment, setOpenPayment] = useState(false);
   const [item, setItem] = useState(props.item);
@@ -255,6 +256,11 @@ const RenderView = (props: {
             setOpenPayment(false);
           }}
           payment_id={resolvedPaymentId as string | number}
+          onPaymentCancelled={() => {
+            setOpenPayment(false);
+            void reloadItem();
+            props.reLoad?.();
+          }}
           noWaiting
         />
       )}
