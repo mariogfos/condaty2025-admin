@@ -25,6 +25,7 @@ import { hasMaintenanceValue } from "@/mk/utils/utils";
 import DetailTable, { type DetailTableColumn } from "@/mk/components/ui/DetailTable/DetailTable";
 import { generateWhatsAppLink } from "@/mk/utils/phone";
 import { paymentsApi } from "../api";
+import { canCancelIncome } from "../cancellation";
 import RenderDel from "../RenderDel/RenderDel";
 import PaymentQrSection from "@/modulos/QrDinamico/PaymentQrSection/PaymentQrSection";
 import { Ban, PencilLine } from "lucide-react";
@@ -39,7 +40,7 @@ interface PaymentDetail {
   id: string | number;
   status: string;
   __openRejectModal?: boolean;
-  permissions?: { can_cancel?: boolean };
+  permissions?: { can_cancel?: boolean; cancel_without_debt?: boolean };
   user?: any;
   confirm_obs?: string;
   confirmed_by?: any;
@@ -430,10 +431,10 @@ const RenderView: React.FC<DetailPaymentProps> = memo((props) => {
   // };
 
   const handleAnularClick = () => {
-    if (!item) return;
+    if (!item || !showCancelIncomeAction) return;
     if (onDel) {
       onDel(item);
-    } else if (canCancelLinkedPayment) {
+    } else {
       setOpenCancellation(true);
     }
   };
@@ -633,11 +634,9 @@ const RenderView: React.FC<DetailPaymentProps> = memo((props) => {
     }
   };
   const canReviewPayment = item?.status === "S";
-  const canCancelLinkedPayment = Boolean(
-    !loading && onPaymentCancelled && item.permissions?.can_cancel && userCan("payments", "D"),
-  );
-  const showCancelIncomeAction = item.status === "P" && (
-    Boolean(onDel && item.user) || canCancelLinkedPayment
+  const showCancelIncomeAction = Boolean(
+    !loading && !loadFailed && (onDel || onPaymentCancelled)
+      && canCancelIncome(item) && userCan("payments", "D"),
   );
   const showReceiptAction = item.status === "P";
   const showShareReceiptAction = item.status === "P";
