@@ -236,7 +236,7 @@ const Payments = () => {
       del: true,
     },
     filter: true,
-    export: ["xls"],
+    export: ["xls", "pdf"],
     titleAdd: "Nuevo",
     titleDel: "Anular",
     saveMsg: {

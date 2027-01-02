@@ -393,7 +393,7 @@ const paymentsIncomePreset: ReportPreset = {
     blockedMessage: ({ enabledUpToRows }) =>
       `Pago parcial, observaciones y numero respaldo solo se completan en reportes de hasta ${enabledUpToRows} filas; en cargas masivas Laravel no expone esos campos dentro del listado paginado.`,
     mapDetail: (detail) => ({
-      voucher: detail?.voucher,
+      voucher: detail?.qr_transaction_id?.trim() || detail?.voucher,
       obs: detail?.obs,
       is_partial: detail?.is_partial,
     }),
