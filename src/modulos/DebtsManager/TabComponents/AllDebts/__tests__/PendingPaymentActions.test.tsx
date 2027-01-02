@@ -230,6 +230,24 @@ describe("acciones del pago por confirmar desde una deuda", () => {
   });
 });
 
+describe("referencia bancaria del ingreso", () => {
+  it("muestra la transacción QR en el detalle sin ofrecer editarla", async () => {
+    state.payment = { ...state.payment, status: "P", method: "Q", qr_transaction_id: "00001456789", voucher: null };
+    render(<PaymentRenderView open payment_id="payment-1" onClose={vi.fn()} />);
+    expect(await screen.findByText("00001456789")).toBeInTheDocument();
+    expect(screen.getByText("Nro. de transacción bancaria (QR)")).toBeInTheDocument();
+    expect(screen.queryByText("Sin número de respaldo")).not.toBeInTheDocument();
+    expect(screen.queryByText(/(Añadir|Editar) número de respaldo/)).not.toBeInTheDocument();
+  });
+
+  it.each(["Q", "T"])("conserva el respaldo manual si no hay transacción dinámica (%s)", async (method) => {
+    state.payment = { ...state.payment, status: "P", method, qr_transaction_id: null, voucher: "TR-453" };
+    render(<PaymentRenderView open payment_id="payment-1" onClose={vi.fn()} />);
+    expect(await screen.findByText("TR-453")).toBeInTheDocument();
+    expect(screen.getByText("Editar número de respaldo")).toBeInTheDocument();
+  });
+});
+
 describe("anular desde el detalle de Ingresos", () => {
   it.each([true, false])("usa la capacidad de la API para un QR de residente (%s)", async (allowed) => {
     const onDel = vi.fn();

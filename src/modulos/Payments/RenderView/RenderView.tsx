@@ -60,6 +60,7 @@ interface PaymentDetail {
   type?: string;
   method?: string;
   voucher?: string;
+  qr_transaction_id?: string | null;
   ext?: string;
   url_file?: (string | null)[];
   bank_account?: any;
@@ -504,6 +505,7 @@ const RenderView: React.FC<DetailPaymentProps> = memo((props) => {
     anuladoPorDisplay = getFullName(canceledBy);
   }
 
+  const qrTransaction = item.qr_transaction_id?.trim();
   const voucherUrls = Array.isArray(item.url_file)
     ? item.url_file
         .map((u: any) =>
@@ -827,15 +829,15 @@ const RenderView: React.FC<DetailPaymentProps> = memo((props) => {
       ? [
           {
             id: "voucher-number",
-            label: "Nro. de respaldo de pago",
-            value: item.voucher || "Sin número de respaldo",
+            label: qrTransaction ? "Nro. de transacción bancaria (QR)" : "Nro. de respaldo de pago",
+            value: qrTransaction || item.voucher || "Sin número de respaldo",
           } satisfies FinancialDetailField,
         ]
       : []),
   ];
 
   const customActions = [
-    ...(item.status !== "R"
+    ...(item.status !== "R" && !qrTransaction
       ? [
           {
             id: "edit-voucher-number",
